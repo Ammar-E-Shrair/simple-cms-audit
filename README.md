@@ -97,7 +97,7 @@ confirm that its `extension_dir` points to this package's `ext` directory and th
 Replace the placeholder with the actual hand-in repository URL before running the command:
 
 ```powershell
-$submissionUrl = 'https://github.com/<YOUR-USERNAME>/<YOUR-REPOSITORY>.git'
+$submissionUrl = 'https://github.com/Ammar-E-Shrair/simple-cms-audit.git'
 git clone $submissionUrl simple-cms
 Set-Location .\simple-cms
 ```
