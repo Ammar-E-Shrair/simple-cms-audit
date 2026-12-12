@@ -3,8 +3,7 @@
 A Laravel 13 content management system used for the software-testing assignment. Follow the setup below
 for this assignment repository, not the upstream clone instructions.
 
-**Submission repository:** `https://github.com/<YOUR-USERNAME>/<YOUR-REPOSITORY>.git` (replace this placeholder
-with the hand-in repository URL when it is available).
+**Submission repository:** `https://github.com/Ammar-E-Shrair/simple-cms-audit.git` 
 
 ## Features
 
