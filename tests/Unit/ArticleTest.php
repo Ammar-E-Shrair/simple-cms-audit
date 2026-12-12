@@ -4,6 +4,7 @@ use App\Models\Article;
 use App\Models\ArticleView;
 use App\Models\Category;
 use App\Models\Tag;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 describe('model', function () {
@@ -97,6 +98,8 @@ describe('model', function () {
 
         expect($loadedResults->modelKeys())->toBe([$sibling->id])
             ->and($unloadedResults->modelKeys())->toBe([$sibling->id])
+            ->and($loadedQueryCount)->toBe(1)
+            ->and($unloadedQueryCount)->toBe(2)
             ->and($unloadedQueryCount - $loadedQueryCount)->toBe(1);
     });
 
@@ -173,7 +176,7 @@ describe('views', function () {
     it('casts viewed_at to datetime', function () {
         $view = $this->article->views()->create(['viewed_at' => '2025-01-15 10:30:00']);
 
-        expect($view->viewed_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
+        expect($view->viewed_at)->toBeInstanceOf(Carbon::class);
     });
 
     it('keeps views when article is moved to trash', function () {
