@@ -1,8 +1,10 @@
-# Simple CMS
+# Simple CMS - Assignment Copy
 
-A beginner-friendly content management system built with Laravel 13, Filament 5, DaisyUI 5, and Lucide Icons.
-Designed as a learning resource and starter template for those new to Laravel or Filament. Works great
-with AI coding assistants like Claude Code.
+A Laravel 13 content management system used for the software-testing assignment. Follow the setup below
+for this assignment repository, not the upstream clone instructions.
+
+**Submission repository:** `https://github.com/<YOUR-USERNAME>/<YOUR-REPOSITORY>.git` (replace this placeholder
+with the hand-in repository URL when it is available).
 
 ## Features
 
@@ -39,115 +41,119 @@ with AI coding assistants like Claude Code.
 - npm or yarn
 - SQLite with the PDO SQLite extension (the default database)
 
-### Windows PowerShell with WinGet PHP
+### Windows PowerShell: PHP 8.4 and required extensions
 
-For the WinGet PHP 8.4 package layout used during local verification, add PHP to the current terminal and load the local INI file:
+Install the PHP 8.4 WinGet package if it is not already installed:
 
 ```powershell
-$phpRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe'
-$phpExe = Get-ChildItem -Path $phpRoot -Filter php.exe -Recurse | Select-Object -First 1
-$env:Path = "$($phpExe.DirectoryName);$env:Path"
-$env:PHPRC = Join-Path $phpRoot 'simple-cms.ini'
+winget install --id PHP.PHP.NTS.8.4 --exact --accept-package-agreements --accept-source-agreements
+```
 
+In a new PowerShell window, locate the package, create a project-specific INI from PHP's development template,
+enable the extensions used by Laravel, Filament, SQLite, and the media library, and configure this terminal to use it:
+
+```powershell
+$packages = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+$phpPackage = Get-ChildItem -Path $packages -Directory -Filter 'PHP.PHP.NTS.8.4_*' | Select-Object -First 1
+if (-not $phpPackage) { throw 'PHP 8.4 WinGet package was not found.' }
+$phpExe = Get-ChildItem -Path $phpPackage.FullName -Filter php.exe -Recurse | Select-Object -First 1 -ExpandProperty FullName
+if (-not $phpExe) { throw 'php.exe was not found in the PHP 8.4 package.' }
+$phpDirectory = Split-Path $phpExe -Parent
+$iniFile = Join-Path $phpDirectory 'simple-cms.ini'
+
+if (-not (Test-Path $iniFile)) {
+    Copy-Item (Join-Path $phpDirectory 'php.ini-development') $iniFile
+    $extensionDir = Join-Path $phpDirectory 'ext'
+    $extensions = @(
+        "extension_dir = `"$extensionDir`"",
+        'extension=openssl',
+        'extension=curl',
+        'extension=mbstring',
+        'extension=exif',
+        'extension=fileinfo',
+        'extension=intl',
+        'extension=zip',
+        'extension=pdo_sqlite',
+        'extension=sqlite3',
+        'extension=gd'
+    )
+    Add-Content -Path $iniFile -Value $extensions -Encoding ascii
+}
+
+$env:Path = "$phpDirectory;$env:Path"
+$env:PHPRC = $iniFile
 php -v
 php --ini
+php -m
 php --ri pdo_sqlite
 ```
 
-`simple-cms.ini` is a machine-local configuration file and is not included in the repository. If your PHP installation differs, use its PHP 8.4 executable and an INI file with PDO SQLite enabled.
+The `PATH` and `PHPRC` changes apply to the current PowerShell session. If `simple-cms.ini` already exists,
+confirm that its `extension_dir` points to this package's `ext` directory and that the listed extensions are enabled.
 
-## Installation
+## Run the Assignment Copy on Windows
 
-### 1. Clone the repository
+### 1. Clone the submission repository
 
-```bash
-git clone https://github.com/ozdemirburak/simple-cms.git
-cd simple-cms
+Replace the placeholder with the actual hand-in repository URL before running the command:
+
+```powershell
+$submissionUrl = 'https://github.com/<YOUR-USERNAME>/<YOUR-REPOSITORY>.git'
+git clone $submissionUrl simple-cms
+Set-Location .\simple-cms
 ```
 
-### 2. Install PHP dependencies
+### 2. Install application dependencies
 
-```bash
+Run these commands from the repository root, in the same PowerShell session configured with PHP 8.4 and `simple-cms.ini`:
+
+```powershell
 composer install
-```
-
-### 3. Install Node dependencies
-
-```bash
 npm install
 ```
 
 > **Note:** This project ships an `.npmrc` with `ignore-scripts=true` to mitigate [npm supply chain attacks](https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html#3-minimize-attack-surfaces-by-ignoring-run-scripts).
 
-### 4. Environment setup
+### 3. Configure the local environment and SQLite
 
-```bash
-cp .env.example .env
+Copy the example environment file, create the SQLite database file, then set the local-only values in `.env`:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path 'database\database.sqlite')) {
+    New-Item -ItemType File -Path 'database\database.sqlite' | Out-Null
+}
+
+$envFile = Join-Path (Get-Location) '.env'
+$content = [System.IO.File]::ReadAllText($envFile)
+$content = [regex]::Replace($content, '(?m)^APP_ENV=.*$', 'APP_ENV=local')
+$content = [regex]::Replace($content, '(?m)^APP_URL=.*$', 'APP_URL=http://127.0.0.1:8000')
+$content = [regex]::Replace($content, '(?m)^DB_CONNECTION=.*$', 'DB_CONNECTION=sqlite')
+$content = [regex]::Replace($content, '(?m)^# DB_DATABASE=laravel$', 'DB_DATABASE=database/database.sqlite')
+$content = [regex]::Replace($content, '(?m)^SESSION_SECURE_COOKIE=.*$', 'SESSION_SECURE_COOKIE=false')
+$utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+[System.IO.File]::WriteAllText($envFile, $content, $utf8NoBom)
+
 php artisan key:generate
-```
-
-### 5. Database setup
-
-The default configuration uses SQLite. The database file will be created automatically.
-
-```bash
-php artisan migrate
-```
-
-### 6. Seed the database
-
-**Option A: Admin user only (minimal setup)**
-
-```bash
-php artisan db:seed
-```
-
-This creates:
-
-**Admin user:**
-- Email: `admin@admin.com`
-- Password: `password`
-
-**Editor user:**
-- Email: `editor@editor.com`
-- Password: `password`
-
-**Option B: Admin user + Sample content**
-
-```bash
-php artisan db:seed
-php artisan db:seed --class=ContentSeeder
-```
-
-This adds sample categories, articles, and pages (Privacy Policy, Terms of Service, About, Contact).
-
-### 7. Storage setup
-
-Create the symbolic link for public storage (required for image uploads):
-
-```bash
+php artisan migrate --seed
 php artisan storage:link
 ```
 
-### 8. Build frontend assets
+`APP_ENV=local` and `SESSION_SECURE_COOKIE=false` are for local testing over HTTP on `127.0.0.1` only.
+Keep secure cookies enabled when using HTTPS or deploying the application. Do not copy these local settings to production.
+The default seeder creates `admin@admin.com` and `editor@editor.com`; both use the local demo password `password`.
+To add sample content, run `php artisan db:seed --class=ContentSeeder`.
 
-```bash
-npm run dev
-```
+### 4. Build the frontend and start the local server
 
-For production:
-
-```bash
+```powershell
 npm run build
+php artisan serve --no-reload
 ```
 
-### 9. Start the development server
-
-```bash
-php artisan serve
-```
-
-Or use Laravel Valet/Herd for a custom domain like `cms.test`.
+Keep the server running in that PowerShell window. Open <http://127.0.0.1:8000> for the site or
+<http://127.0.0.1:8000/admin> for the Filament admin panel. Because PHP is configured through `PHPRC`, the server
+uses `simple-cms.ini`; `--no-reload` prevents the development server from restarting when `.env` changes.
 
 ## Usage
 
@@ -813,3 +819,9 @@ php artisan optimize           # Cache config, routes, views
 ## License
 
 Simple CMS is open-source software licensed under the [MIT license](LICENSE).
+
+## Original Project
+
+This assignment copy is based on the open-source [ozdemirburak/simple-cms](https://github.com/ozdemirburak/simple-cms)
+project, licensed under MIT. The setup instructions in this README are for the assignment copy; replace the
+submission repository placeholder above with the hand-in repository URL when available.

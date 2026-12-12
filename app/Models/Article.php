@@ -215,7 +215,7 @@ class Article extends Model
     public function getReadingTimeAttribute(): int
     {
         $wordCount = preg_match_all(
-            "/[\\p{L}\\p{N}]+(?:['\\x{2019}][\\p{L}\\p{N}]+)*/u",
+            "/[\\p{L}\\p{M}\\p{N}]+(?:['\\x{2019}][\\p{L}\\p{M}\\p{N}]+)*/u",
             strip_tags((string) $this->content)
         );
 

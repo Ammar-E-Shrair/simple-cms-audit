@@ -56,9 +56,15 @@ describe('model', function () {
             'content' => implode(' ', array_fill(0, 400, 'word')),
             'is_published' => false,
         ]);
+        $vocalizedArabic = Article::create([
+            'title' => 'Vocalized Arabic Reading Time',
+            'content' => implode(' ', array_fill(0, 400, 'كَلِمَةٌ')),
+            'is_published' => false,
+        ]);
 
         expect($arabic->reading_time)->toBe(2)
-            ->and($english->reading_time)->toBe(2);
+            ->and($english->reading_time)->toBe(2)
+            ->and($vocalizedArabic->reading_time)->toBe(2);
     });
 
     it('reuses loaded tags when finding related articles and keeps the unloaded fallback', function () {
