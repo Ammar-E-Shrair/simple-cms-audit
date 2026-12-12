@@ -3,6 +3,8 @@
 use App\Models\Article;
 use App\Models\ArticleView;
 use App\Models\Category;
+use App\Models\Tag;
+use Illuminate\Support\Facades\DB;
 
 describe('model', function () {
     it('auto-generates slug from title', function () {
@@ -40,6 +42,62 @@ describe('model', function () {
         ]);
 
         expect($article->category)->toBeNull();
+    });
+
+    it('calculates reading time for Arabic and English content', function () {
+        $arabic = Article::create([
+            'title' => 'Arabic Reading Time',
+            'content' => implode(' ', array_fill(0, 400, 'كلمة')),
+            'is_published' => false,
+        ]);
+        $english = Article::create([
+            'title' => 'English Reading Time',
+            'content' => implode(' ', array_fill(0, 400, 'word')),
+            'is_published' => false,
+        ]);
+
+        expect($arabic->reading_time)->toBe(2)
+            ->and($english->reading_time)->toBe(2);
+    });
+
+    it('reuses loaded tags when finding related articles and keeps the unloaded fallback', function () {
+        $tag = Tag::create(['name' => 'Shared tag']);
+        $article = Article::create([
+            'title' => 'Main Article',
+            'slug' => 'main-related-article',
+            'content' => 'Content',
+            'is_published' => true,
+            'published_at' => now(),
+        ]);
+        $sibling = Article::create([
+            'title' => 'Related Article',
+            'slug' => 'related-article',
+            'content' => 'Content',
+            'is_published' => true,
+            'published_at' => now()->subMinute(),
+        ]);
+        $article->tags()->attach($tag);
+        $sibling->tags()->attach($tag);
+
+        $loadedArticle = Article::with('tags')->findOrFail($article->id);
+        $unloadedArticle = Article::findOrFail($article->id);
+
+        DB::connection()->enableQueryLog();
+        try {
+            DB::connection()->flushQueryLog();
+            $loadedResults = $loadedArticle->related();
+            $loadedQueryCount = count(DB::connection()->getQueryLog());
+
+            DB::connection()->flushQueryLog();
+            $unloadedResults = $unloadedArticle->related();
+            $unloadedQueryCount = count(DB::connection()->getQueryLog());
+        } finally {
+            DB::connection()->disableQueryLog();
+        }
+
+        expect($loadedResults->modelKeys())->toBe([$sibling->id])
+            ->and($unloadedResults->modelKeys())->toBe([$sibling->id])
+            ->and($unloadedQueryCount - $loadedQueryCount)->toBe(1);
     });
 
     it('filters published articles with scope', function () {

@@ -45,6 +45,7 @@ class ArticleController extends Controller
                 request()->userAgent(),
                 request()->header('referer')
             );
+            $article->views_count++;
         }
         return view('frontend.articles.show', compact('article', 'others'));
     }

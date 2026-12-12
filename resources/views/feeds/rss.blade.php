@@ -7,7 +7,7 @@
         <language>{{ str_replace('_', '-', app()->getLocale()) }}</language>
         <atom:link href="{{ route('feed') }}" rel="self" type="application/rss+xml" />
         @if($articles->isNotEmpty())
-            <lastBuildDate>{{ $articles->first()->published_at->toRssString() }}</lastBuildDate>
+            <lastBuildDate>{{ $articles->max('updated_at')->toRssString() }}</lastBuildDate>
         @endif
         @foreach($articles as $article)
             <item>

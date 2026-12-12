@@ -58,7 +58,9 @@ it('records article views', function () {
 
     expect($article->views()->count())->toBe(0);
 
-    $this->get('/article/view-test');
+    $this->get('/article/view-test')
+        ->assertOk()
+        ->assertSee('1 view');
 
     expect($article->views()->count())->toBe(1);
 });
@@ -72,10 +74,34 @@ it('deduplicates article views per IP', function () {
         'published_at' => now(),
     ]);
 
-    $this->get('/article/dedup-test');
-    $this->get('/article/dedup-test');
+    $this->get('/article/dedup-test')->assertSee('1 view');
+    $this->get('/article/dedup-test')->assertSee('1 view');
 
     expect($article->views()->count())->toBe(1);
+});
+
+it('shows the new article view count without counting a repeated IP twice', function () {
+    $article = Article::create([
+        'title' => 'View Count Test',
+        'slug' => 'view-count-test',
+        'content' => 'Content',
+        'is_published' => true,
+        'published_at' => now(),
+    ]);
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
+        ->get('/article/view-count-test')
+        ->assertSee('1 view');
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11'])
+        ->get('/article/view-count-test')
+        ->assertSee('2 views');
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11'])
+        ->get('/article/view-count-test')
+        ->assertSee('2 views');
+
+    expect($article->views()->count())->toBe(2);
 });
 
 it('returns 404 for unpublished articles', function () {

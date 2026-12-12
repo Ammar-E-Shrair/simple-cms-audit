@@ -23,7 +23,7 @@ class TopArticlesTable extends TableWidget
             ->query(
                 Article::query()
                     ->visibleTo(auth()->user())
-                    ->withCount(['views' => fn ($q) => $q->where('viewed_at', '>=', now()->subDays(30))])
+                    ->withCount(['views' => fn ($q) => $q->withinLast30CalendarDays()])
                     ->orderByDesc('views_count')
                     ->limit(5)
             )

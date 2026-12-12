@@ -9,6 +9,7 @@ use App\Models\ArticleView;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Tag;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
@@ -102,6 +103,37 @@ describe('seo', function () {
         expect($xml)->not->toBeFalse()
             ->and((string) $xml->channel->item[0]->title)->toBe('Feed & Friends')
             ->and(count($xml->channel->item))->toBe(1);
+    });
+
+    it('updates RSS lastBuildDate when an item changes without changing pubDate', function () {
+        $timezone = config('app.timezone');
+        $publishedAt = Carbon::parse('2026-12-10 10:00:00', $timezone);
+        Carbon::setTestNow($publishedAt->copy()->addHour());
+
+        try {
+            $article = publishedArticle([
+                'title' => 'RSS Update Test',
+                'slug' => 'rss-update-test',
+                'excerpt' => 'Original RSS description.',
+                'published_at' => $publishedAt,
+            ]);
+
+            $before = simplexml_load_string($this->get('/feed')->assertOk()->getContent());
+            $lastBuildDateBefore = (string) $before->channel->lastBuildDate;
+            $pubDateBefore = (string) $before->channel->item[0]->pubDate;
+            expect($lastBuildDateBefore)->toBe($publishedAt->copy()->addHour()->toRssString());
+
+            Carbon::setTestNow($publishedAt->copy()->addHours(2));
+            $article->update(['excerpt' => 'Updated RSS description.']);
+
+            $after = simplexml_load_string($this->get('/feed')->assertOk()->getContent());
+
+            expect((string) $after->channel->lastBuildDate)->toBe($publishedAt->copy()->addHours(2)->toRssString())
+                ->and((string) $after->channel->item[0]->pubDate)->toBe($pubDateBefore)
+                ->and((string) $after->channel->item[0]->description)->toBe('Updated RSS description.');
+        } finally {
+            Carbon::setTestNow();
+        }
     });
 });
 

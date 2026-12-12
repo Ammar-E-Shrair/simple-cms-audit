@@ -167,15 +167,17 @@ class Article extends Model
      */
     public function related(int $limit = 5): \Illuminate\Support\Collection
     {
-        $tagIds = $this->tags()->pluck('tags.id');
+        $tagIds = $this->relationLoaded('tags')
+            ? $this->tags->modelKeys()
+            : $this->tags()->pluck('tags.id')->all();
 
         return static::published()
             ->with('category')
             ->whereKeyNot($this->getKey())
             ->where(fn (Builder $q) => $q
                 ->when($this->category_id, fn (Builder $q) => $q->where('category_id', $this->category_id))
-                ->when($tagIds->isNotEmpty(), fn (Builder $q) => $q->orWhereHas('tags', fn (Builder $q) => $q->whereKey($tagIds)))
-                ->when(! $this->category_id && $tagIds->isEmpty(), fn (Builder $q) => $q->whereRaw('1 = 0')))
+                ->when($tagIds !== [], fn (Builder $q) => $q->orWhereHas('tags', fn (Builder $q) => $q->whereKey($tagIds)))
+                ->when(! $this->category_id && $tagIds === [], fn (Builder $q) => $q->whereRaw('1 = 0')))
             ->latest('published_at')
             ->take($limit)
             ->get();
@@ -212,7 +214,16 @@ class Article extends Model
 
     public function getReadingTimeAttribute(): int
     {
-        return max(1, (int) ceil(str_word_count(strip_tags((string) $this->content)) / 200));
+        $wordCount = preg_match_all(
+            "/[\\p{L}\\p{N}]+(?:['\\x{2019}][\\p{L}\\p{N}]+)*/u",
+            strip_tags((string) $this->content)
+        );
+
+        if ($wordCount === false) {
+            throw new \UnexpectedValueException('Article content must be valid UTF-8 to calculate reading time.');
+        }
+
+        return max(1, (int) ceil($wordCount / 200));
     }
 
     /**

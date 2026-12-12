@@ -26,9 +26,9 @@ class ArticleViewsChart extends ChartWidget
 
     protected function getData(): array
     {
-        $startDate = Carbon::today()->subDays(29);
+        $today = Carbon::today(config('app.timezone'));
 
-        $query = ArticleView::where('viewed_at', '>=', $startDate);
+        $query = ArticleView::withinLast30CalendarDays();
 
         // Scoped for everyone so that views of trashed articles are not counted.
         $query->whereIn('article_id', Article::query()->visibleTo(auth()->user())->select('id'));
@@ -38,8 +38,8 @@ class ArticleViewsChart extends ChartWidget
             ->groupByRaw('DATE(viewed_at)')
             ->pluck('count', 'date');
 
-        $data = collect(range(29, 0))->map(function ($daysAgo) use ($viewsByDate) {
-            $date = Carbon::today()->subDays($daysAgo);
+        $data = collect(range(29, 0))->map(function ($daysAgo) use ($today, $viewsByDate) {
+            $date = $today->copy()->subDays($daysAgo);
 
             return [
                 'date' => $date->format('M d'),

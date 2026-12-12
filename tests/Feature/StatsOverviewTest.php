@@ -7,6 +7,7 @@ use App\Filament\Widgets\StatsOverview;
 use App\Filament\Widgets\TopArticlesTable;
 use App\Models\Article;
 use App\Models\Page;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -173,6 +174,36 @@ it('ArticleViewsChart counts only editor own and orphan article views', function
     $data = invade($component->instance())->getData();
     $totalCounted = array_sum($data['datasets'][0]['data']);
     expect($totalCounted)->toBe(3); // all 3 views
+});
+
+it('uses the same inclusive 30-calendar-day window for the chart and top articles table', function () {
+    $timezone = config('app.timezone');
+    Carbon::setTestNow(Carbon::parse('2026-12-12 15:00:00', $timezone));
+
+    try {
+        $admin = createUser(UserRole::Admin);
+        $article = Article::forceCreate([
+            'title' => 'Window Boundary Article',
+            'slug' => 'window-boundary-article',
+            'content' => 'C',
+            'is_published' => true,
+            'user_id' => $admin->id,
+        ]);
+        $windowStart = Carbon::today($timezone)->subDays(29);
+        $article->views()->create(['viewed_at' => $windowStart]);
+        $article->views()->create(['viewed_at' => $windowStart->copy()->subSecond()]);
+
+        $this->actingAs($admin);
+
+        $chart = Livewire::test(ArticleViewsChart::class);
+        $data = invade($chart->instance())->getData();
+        expect(array_sum($data['datasets'][0]['data']))->toBe(1);
+
+        Livewire::test(TopArticlesTable::class)
+            ->assertTableColumnStateSet('views_count', 1, $article);
+    } finally {
+        Carbon::setTestNow();
+    }
 });
 
 it('caches only primitives, never PHP objects', function () {
