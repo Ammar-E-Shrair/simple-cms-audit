@@ -37,6 +37,24 @@ with AI coding assistants like Claude Code.
 - Composer
 - Node.js 20.19+ or 22.12+
 - npm or yarn
+- SQLite with the PDO SQLite extension (the default database)
+
+### Windows PowerShell with WinGet PHP
+
+For the WinGet PHP 8.4 package layout used during local verification, add PHP to the current terminal and load the local INI file:
+
+```powershell
+$phpRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe'
+$phpExe = Get-ChildItem -Path $phpRoot -Filter php.exe -Recurse | Select-Object -First 1
+$env:Path = "$($phpExe.DirectoryName);$env:Path"
+$env:PHPRC = Join-Path $phpRoot 'simple-cms.ini'
+
+php -v
+php --ini
+php --ri pdo_sqlite
+```
+
+`simple-cms.ini` is a machine-local configuration file and is not included in the repository. If your PHP installation differs, use its PHP 8.4 executable and an INI file with PDO SQLite enabled.
 
 ## Installation
 
@@ -679,6 +697,16 @@ The frontend uses [Blade Lucide Icons](https://github.com/mallardduck/blade-luci
 <x-lucide-newspaper class="w-10 h-10 text-base-content/30" />
 <x-lucide-map-pin class="h-5 w-5 text-primary" />
 ```
+
+## Audit Reports
+
+- [Security review](docs/SECURITY_REPORT.md)
+- [Performance review](docs/PERFORMANCE_REPORT.md)
+- [Database review](docs/DATABASE_REPORT.md)
+- [Code review and architecture](docs/CODE_REVIEW_REPORT.md)
+- [Testing and quality assurance](docs/TESTING_REPORT.md)
+- [Agent Skills setup](docs/SKILLS_SETUP.md)
+- [Task 5 improvements](docs/IMPROVEMENTS.md)
 
 Browse available icons at [lucide.dev](https://lucide.dev/icons/).
 
