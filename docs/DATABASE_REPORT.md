@@ -6,7 +6,7 @@
 | Issue | File & Line | Severity | Suggested Solution | Evidence & Status |
 |---|---|---|---|---|
 | Article search uses `LIKE '%term%'` on the title, excerpt, and long-text content, then sorts with a `CASE` expression. A normal B-tree index cannot serve a leading-wildcard search, and the articles migration has no full-text index. | `app/Models/Article.php:192-208`; `database/migrations/2025_12_08_111944_create_articles_table.php:11-24` | Low — potential scaling concern only; no current slowdown was established. | If the dataset grows, evaluate a database-appropriate full-text index (or SQLite FTS5) while preserving a compatible path for unsupported database environments. | The scan pattern is confirmed by code. The local article lists were empty; no query plan or search latency was measured. `tests/Feature/CmsFeaturesTest.php:140-188` covers search results, ranking, and literal `%` and `_` handling. |
-| Before Task 5, `ArticleController@show` eager-loaded tags and `Article::related()` then queried the same tag IDs again. | `app/Http/Controllers/Frontend/ArticleController.php:34`; `app/Models/Article.php:168-182` | Low — one avoidable SQL statement on each tagged article request. | Reuse IDs from the loaded tags relation when available and keep a lazy-query fallback when the relation is not loaded. | Before the fix, one article GET issued a tag eager-load query and then a separate `pluck` query for those tag IDs. After the fix, the regression test asserts exactly one fewer query for a loaded relation, identical related-article IDs, and a working unloaded fallback. This is query-count evidence, not a latency measurement. |
+| Before Task 5, `ArticleController@show` eager-loaded tags and `Article::related()` then queried the same tag IDs again. | `app/Http/Controllers/Frontend/ArticleController.php:34`; `app/Models/Article.php:168-182` | Low — one avoidable SQL statement on each tagged article request. | Reuse IDs from the loaded tags relation when available and keep a lazy-query fallback when the relation is not loaded. | Before the fix, the `related()` call used 2 SQL statements for an article with loaded tags. After the fix, it uses 1; the unloaded fallback still uses 2. The regression test verifies identical related-article IDs in both paths. This is query-count evidence, not a latency measurement. |
 
 ## Tag Query Evidence
 
@@ -26,7 +26,7 @@ inner join "article_tag" on "tags"."id" = "article_tag"."tag_id"
 where "article_tag"."article_id" = ?
 ```
 
-The post-fix path uses the loaded models' keys instead. The regression test confirms the related article IDs are unchanged and that a model without loaded tags still uses the fallback query.
+The post-fix `related()` call uses the loaded models' keys and issues one statement instead of two. The regression test confirms the related article IDs are unchanged and that a model without loaded tags still uses the fallback query (two statements for that method call).
 
 ## Index and N+1 Review
 

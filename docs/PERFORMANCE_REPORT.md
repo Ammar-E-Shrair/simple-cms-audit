@@ -10,7 +10,7 @@
 
 ## Authentication and Page Verification
 
-The prior browser measurements were made with an authenticated admin session. Both `/admin` and `/admin/articles` returned HTTP 200, retained the requested final path, and displayed the expected dashboard or Articles page, including the admin navigation and `Avatar of Admin`. Neither route redirected to `/admin/login`. The later three-visit measurement used the same authenticated session and confirmed the pages again.
+The prior browser measurements were made with an authenticated admin session. Both `/admin` and `/admin/articles` returned HTTP 200, retained the requested final path, and displayed the expected dashboard or Articles page, including the admin navigation and `Avatar of Admin`. Neither route redirected to `/admin/login`. The three-visit measurements described below predate the Task 5 code changes; administrative HTTP timings were **not remeasured after the fixes**.
 
 One ordinary warm-up visit was followed by three visits to each route. `transferSize` is the document transfer size including transport headers; body size is the encoded response body. Times are milliseconds:
 
@@ -21,4 +21,4 @@ One ordinary warm-up visit was followed by three visits to each route. `transfer
 
 The earlier `/articles` run returned HTTP 200 with median TTFB **859 ms** and median load time **927 ms**; the article list was empty. Article lists were also empty during the later admin run. Some Filament sections still showed `Loading...` in screenshots, so `loadEventEnd` does not mean every Livewire interaction had completed. These measurements do not separate PHP time from JavaScript or network time.
 
-**CPU use: not measured. Memory use: not measured.** No load test or query profiler was run. The Task 5 relation regression test confirms one fewer SQL statement when tags are already loaded, but does not claim a latency improvement. The possible `LIKE` scaling concern is documented in `DATABASE_REPORT.md`; no current slowdown was measured.
+**CPU use: not measured. Memory use: not measured.** No load test or query profiler was run. The Task 5 relation regression test measured the `related()` query count decreasing from 2 to 1 when tags were already loaded; the unloaded fallback remains at 2 statements. This is a query-count improvement, not a measured latency improvement. The possible `LIKE` scaling concern is documented in `DATABASE_REPORT.md`; no current slowdown was measured.

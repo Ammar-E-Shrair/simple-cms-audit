@@ -20,19 +20,19 @@ The final full run used PHP 8.4.28 and `simple-cms.ini`:
 
 | Command | Result |
 |---|---|
-| `php artisan test` | **259 passed, 0 failed, 0 skipped (646 assertions)**; exit code 0; 23.70 seconds |
+| `php artisan test` | **259 passed, 0 failed, 0 skipped (648 assertions)**; exit code 0; 22.96 seconds |
 
-`pint --test` was also attempted on the changed PHP files. It reported whole-file formatting fixer candidates (including existing PHPDoc and operator-spacing conventions); no automatic formatting was applied to avoid unrelated changes. This formatter check is not clean.
+`pint --test` was run on the same nine PHP files at pre-fix commit `5b5a063` and on the current worktree. Every remaining fixer candidate was present in the baseline; no new candidate was introduced. The current run no longer reports the baseline `trailing_comma_in_multiline` candidate in `ArticleView.php` or `fully_qualified_strict_types` in `ArticleTest.php`. The remaining candidates are pre-existing formatting issues, so no broad formatting was applied. Pint still exits non-zero.
 
 The five new regression cases verify:
 
 - The response shows 1 and then 2 views for distinct IPs; repeating an IP does not increase the count.
 - 400 Arabic and 400 English words each produce a two-minute reading estimate.
-- Loaded tags eliminate exactly one query, preserve related-article IDs, and retain the unloaded fallback.
+- In the `related()` call, the loaded-tags path uses 1 SQL statement instead of 2 before the fix; the unloaded fallback still uses 2. Both paths return the same related-article IDs.
 - Both dashboard widgets include the start of the chosen 30-calendar-day window and exclude a view one second before it.
 - RSS `lastBuildDate` advances from 11:00 to 12:00 UTC after an excerpt update, while `pubDate` remains 10:00 UTC.
 
-Existing tests also cover article CRUD and slug validation (`AdminCrudTest.php:92-159`), publishing, drafts, and view recording (`FrontendTest.php`), search and wildcard handling (`CmsFeaturesTest.php:155-200`), and role-based permissions (`AdminTest.php:26-94`, `AdminCrudTest.php:445-470,525-540,659-670`).
+Existing tests also cover article CRUD and slug validation (`AdminCrudTest.php:92-159`), publishing, drafts, and view recording (`FrontendTest.php`), search and wildcard handling (`CmsFeaturesTest.php:140-188`), and role-based permissions (`AdminTest.php:26-94`, `AdminCrudTest.php:445-470,525-540,659-670`).
 
 ## Preserved Task 3 and Task 4 Test Evidence
 
